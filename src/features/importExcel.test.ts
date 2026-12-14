@@ -1,0 +1,5 @@
+import { expect, it } from 'vitest';
+import { emptyProject } from '../core/schema';
+import { createTemplate, readWorkbook } from './importExcel';
+it('표준 양식에 입력한 미배정 수업을 보존하고 중복 ID 위치를 표시한다',()=>{const p=emptyProject();const workbook=createTemplate();const list=workbook.getWorksheet('목록')!;list.addRows([['학급','c','1-1',1],['교사','t','선생님',''],['공간','r','교실',1]]);workbook.getWorksheet('시정표')!.addRow(['mon',1,1,540,580,false]);workbook.getWorksheet('배당')!.addRow(['l','c','t','수학',1,1,false,'r','common']);const result=readWorkbook(workbook,p);expect(result.lessons[0].id).toBe('l');expect(result.baseSchedule.placements).toHaveLength(0);list.addRow(['학급','c','중복',1]);expect(()=>readWorkbook(workbook,p)).toThrow(/목록.*5/);});
+it('시정표에 없는 배치 교시를 시트와 행 번호와 함께 거부한다',()=>{const p=emptyProject();const book=createTemplate();book.getWorksheet('목록')!.addRows([['학급','c','1-1',1],['교사','t','선생님',''],['공간','r','교실',1]]);book.getWorksheet('시정표')!.addRow(['mon',1,1,540,580,false]);book.getWorksheet('배당')!.addRow(['l','c','t','수학',1,1,false,'r','common']);book.getWorksheet('배치')!.addRow(['p','l','mon','2','r',false,false]);expect(()=>readWorkbook(book,p)).toThrow(/배치.*2행/);});

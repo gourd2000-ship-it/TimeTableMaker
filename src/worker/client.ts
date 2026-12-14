@@ -1,0 +1,4 @@
+import { wrap, type Remote } from 'comlink';
+import type { SearchWorker } from './search.worker';
+import type { SearchRequest, SearchResponse } from './protocol';
+export class SearchClient { private worker:Worker; private remote:Remote<SearchWorker>; private active?:string; constructor(private currentVersion:()=>number){this.worker=new Worker(new URL('./search.worker.ts',import.meta.url),{type:'module'});this.remote=wrap<SearchWorker>(this.worker);} async search(request:SearchRequest):Promise<SearchResponse>{if(this.active) void this.remote.cancel(this.active); this.active=request.requestId; const result=await this.remote.search(request); if(this.active!==request.requestId || this.currentVersion()!==request.baseVersion) return {...result,status:'STALE'}; this.active=undefined;return result;} cancel(){if(this.active) void this.remote.cancel(this.active);} dispose(){this.worker.terminate();} }

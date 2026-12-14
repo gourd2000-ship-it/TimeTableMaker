@@ -1,0 +1,4 @@
+import { evaluate } from '../core/evaluator';
+import { preview } from '../core/transactions';
+import type { ChangeSet, ProjectSnapshot } from '../core/schema';
+export function CandidateMetrics({project,change}:{project:ProjectSnapshot;change:ChangeSet}){try{const next=preview(project,change);const before=evaluate(project).preferenceViolations;const after=evaluate(next).preferenceViolations;const rooms=new Set(change.diffs.flatMap(d=>[d.before?.roomId,d.after?.roomId].filter((x):x is string=>!!x)));const preferenceIds=new Set([...before,...after].map(v=>v.id));return <div><p>영향 공간 {rooms.size}개 · 선호 점수 변화 {evaluate(next).preferenceScore-evaluate(project).preferenceScore}</p>{[...preferenceIds].map(id=>{const b=before.filter(x=>x.id===id).length;const a=after.filter(x=>x.id===id).length;if(a===b)return null;return <p key={id}>{project.constraints.preferences.find(x=>x.id===id)?.message}: {b}건 → {a}건</p>;})}</div>;}catch{return <p>원본이 바뀌어 비교할 수 없습니다.</p>;}}
